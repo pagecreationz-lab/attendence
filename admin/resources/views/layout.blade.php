@@ -12,7 +12,7 @@
 <aside class="sidebar">
     <a class="brand" href="{{ route('dashboard') }}">
         <img class="brand-logo" src="{{ asset('revampfy-logo.jpeg') }}" alt="Revampfy" width="934" height="159">
-        <small>ATTENDANCE</small>
+        <small>A Unit of PCGS</small>
     </a>
     <nav aria-label="Workspace">
         <p>WORKSPACE</p>

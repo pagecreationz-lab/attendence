@@ -20,7 +20,7 @@ small,.muted{color:var(--muted)}
 .sidebar .brand-logo{width:180px}
 .auth-card .brand-logo{width:250px}
 .account small,.person small{display:block}
-.brand small{font-size:.56rem;letter-spacing:.16em}
+.brand small{font-size:.71rem;letter-spacing:.035em}
 .sidebar small{color:#c2b8d9}
 .sidebar nav{margin-top:52px}
 .sidebar nav p{font-size:.65rem;font-weight:700;letter-spacing:.13em;color:#c2b8d9;padding:0 12px 10px}

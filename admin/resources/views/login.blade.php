@@ -9,7 +9,7 @@
 <main class="auth-card">
     <div class="brand">
         <img class="brand-logo" src="{{ asset('revampfy-logo.jpeg') }}" alt="Revampfy" width="934" height="159">
-        <small>ATTENDANCE</small>
+        <small>A Unit of PCGS</small>
     </div>
     <h1>Admin sign in</h1>
     <p class="muted">Manage your team’s attendance.</p>
