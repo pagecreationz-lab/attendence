@@ -1,0 +1,42 @@
+FROM dunglas/frankenphp:1-php8.4-alpine AS base
+
+WORKDIR /app
+RUN install-php-extensions pdo_pgsql mbstring \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+FROM base AS build
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+RUN apk add --no-cache unzip
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader
+
+COPY artisan ./
+COPY app/ ./app/
+COPY bootstrap/ ./bootstrap/
+COPY config/ ./config/
+COPY database/ ./database/
+COPY public/ ./public/
+COPY resources/ ./resources/
+COPY routes/ ./routes/
+COPY storage/ ./storage/
+RUN composer dump-autoload --no-dev --no-interaction --optimize
+
+FROM base AS runtime
+
+COPY --from=build /app /app
+COPY Caddyfile /etc/caddy/Caddyfile
+
+ENV APP_ENV=production \
+    APP_DEBUG=false \
+    DB_CONNECTION=pgsql \
+    DB_SCHEMA=attendance \
+    DB_SSLMODE=require \
+    VIEW_COMPILED_PATH=/tmp \
+    LOG_CHANNEL=stderr \
+    SESSION_DRIVER=database \
+    SESSION_SECURE_COOKIE=true \
+    CACHE_STORE=database
+
+EXPOSE 80
+CMD ["frankenphp", "run", "--config", "/etc/caddy/Caddyfile"]
