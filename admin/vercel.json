@@ -1,0 +1,12 @@
+{
+  "services": {
+    "attendance": {
+      "root": ".",
+      "entrypoint": "Dockerfile.vercel",
+      "runtime": "container"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": { "service": "attendance" } }
+  ]
+}
