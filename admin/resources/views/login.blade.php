@@ -7,10 +7,7 @@
 </head>
 <body class="auth">
 <main class="auth-card">
-    <div class="brand">
-        <img class="brand-logo" src="{{ asset('revampfy-logo.jpeg') }}" alt="Revampfy" width="934" height="159">
-        <small>A Unit of PCGS</small>
-    </div>
+    <div class="brand"><span class="logo">R</span><span>Revampfy<small>ATTENDANCE</small></span></div>
     <h1>Admin sign in</h1>
     <p class="muted">Manage your team’s attendance.</p>
     @if($errors->any())<div class="notice error" role="alert">{{ $errors->first() }}</div>@endif
