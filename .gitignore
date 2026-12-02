@@ -1,0 +1,6 @@
+/admin/vendor/
+/employee/vendor/
+/admin/.env
+/employee/.env
+/admin/storage/logs/*.log
+/employee/writable/logs/*.log
