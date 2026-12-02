@@ -216,7 +216,7 @@ class ManagementController extends Controller
         $this->permission('reports');
         $filters = $this->reportFilters($request);
         $base = $this->reportQuery($filters);
-        $summary = (clone $base)->select('a.status')->selectRaw('COUNT(*) total')->groupBy('a.status')->pluck('total', 'a.status');
+        $summary = (clone $base)->reorder()->select('a.status')->selectRaw('COUNT(*) total')->groupBy('a.status')->pluck('total', 'a.status');
         return view('reports', ['filters' => $filters, 'summary' => $summary, 'statuses' => self::STATUSES,
             'employees' => DB::table('employees')->orderBy('name')->get(['id', 'name', 'code']), 'rows' => $base->paginate(25)->withQueryString()]);
     }

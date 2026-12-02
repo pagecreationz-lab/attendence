@@ -36,6 +36,8 @@ class Database extends Config
         'DBDebug'      => true,
         'charset'      => 'utf8mb4',
         'DBCollat'     => 'utf8mb4_general_ci',
+        'schema'       => 'public',
+        'sslmode'      => '',
         'swapPre'      => '',
         'encrypt'      => false,
         'compress'     => false,

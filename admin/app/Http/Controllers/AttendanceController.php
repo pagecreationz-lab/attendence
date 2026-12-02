@@ -44,8 +44,8 @@ class AttendanceController extends Controller
         $query = $this->roster($filters['date']);
         if (!empty($filters['q'])) {
             $term = '%'.$filters['q'].'%';
-            $query->where(fn ($search) => $search->where('e.name', 'like', $term)
-                ->orWhere('e.code', 'like', $term)->orWhere('e.department', 'like', $term));
+            $query->where(fn ($search) => $search->whereLike('e.name', $term)
+                ->orWhereLike('e.code', $term)->orWhereLike('e.department', $term));
         }
         if ($filters['status'] === 'Unmarked') {
             $query->whereNull('a.status');
@@ -134,6 +134,18 @@ class AttendanceController extends Controller
         return back()->with('success', 'Employee password updated.');
     }
 
+    private function lockEmployeeForAttendance(int $employeeId): object
+    {
+        $lock = DB::getDriverName() === 'pgsql' ? 'for update of e' : true;
+        $employee = DB::table('employees as e')->leftJoin('shifts as s', 's.id', '=', 'e.shift_id')
+            ->where('e.id', $employeeId)->lock($lock)
+            ->select('e.id', 'e.joined_on', 's.starts_at as shift_starts_at', 's.grace_minutes')->first();
+
+        abort_unless($employee, 404);
+
+        return $employee;
+    }
+
     public function save(Request $request)
     {
         $this->permission('attendance');
@@ -151,9 +163,7 @@ class AttendanceController extends Controller
         ]);
 
         DB::transaction(function () use ($data) {
-            $employee = DB::table('employees as e')->leftJoin('shifts as s', 's.id', '=', 'e.shift_id')
-                ->where('e.id', $data['employee_id'])->lockForUpdate()
-                ->select('e.*', 's.starts_at as shift_starts_at', 's.grace_minutes')->first();
+            $employee = $this->lockEmployeeForAttendance($data['employee_id']);
             if ($data['work_date'] < $employee->joined_on) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['work_date' => 'Choose a date on or after the employee start date.']);
             }
@@ -190,9 +200,7 @@ class AttendanceController extends Controller
         ], ['work_date.in' => 'Quick actions are available for today only. Use Edit for earlier dates.']);
 
         $message = DB::transaction(function () use ($data, $today) {
-            $employee = DB::table('employees as e')->leftJoin('shifts as s', 's.id', '=', 'e.shift_id')
-                ->where('e.id', $data['employee_id'])->lockForUpdate()
-                ->select('e.id', 'e.joined_on', 's.starts_at as shift_starts_at', 's.grace_minutes')->first();
+            $employee = $this->lockEmployeeForAttendance($data['employee_id']);
             if ($today < $employee->joined_on) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['employee_id' => 'This employee has not reached their start date.']);
             }
