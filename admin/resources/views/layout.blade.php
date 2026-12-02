@@ -10,10 +10,7 @@
 <body>
 <div class="shell">
 <aside class="sidebar">
-    <a class="brand" href="{{ route('dashboard') }}">
-        <img class="brand-logo" src="{{ asset('revampfy-logo.jpeg') }}" alt="Revampfy" width="934" height="159">
-        <small>ATTENDANCE</small>
-    </a>
+    <a class="brand" href="{{ route('dashboard') }}"><span class="logo">R</span><span>Revampfy<small>ATTENDANCE</small></span></a>
     <nav aria-label="Workspace">
         <p>WORKSPACE</p>
         @if(auth()->user()->canAccess('overview'))<a href="{{ route('dashboard') }}" @class(['active' => request()->routeIs('dashboard')])><span aria-hidden="true">▦</span> Overview</a>@endif
