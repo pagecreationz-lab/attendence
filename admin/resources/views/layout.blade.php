@@ -23,6 +23,7 @@
         @if(auth()->user()->canAccess('reports'))<a href="{{ route('reports') }}" @class(['active' => request()->routeIs('reports')])><span aria-hidden="true">▤</span> Reports</a>@endif
         @if(auth()->user()->role === 'super_admin')
         <a href="{{ route('users') }}" @class(['active' => request()->routeIs('users')])><span aria-hidden="true">♜</span> Manager accounts</a>
+        <a href="{{ route('logs') }}" @class(['active' => request()->routeIs('logs')])><span aria-hidden="true">☷</span> Logs</a>
         @endif
     </nav>
     <div class="account"><span class="avatar">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span><div><strong>{{ auth()->user()->role === 'super_admin' ? 'Super Admin' : auth()->user()->name }}</strong><small>{{ auth()->user()->role === 'super_admin' ? 'Full access' : 'Manager' }}</small></div><a class="icon" href="{{ route('account') }}" aria-label="Change password" title="Change password">⚿</a>

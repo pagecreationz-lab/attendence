@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
@@ -139,7 +140,7 @@ class AttendanceController extends Controller
         $lock = DB::getDriverName() === 'pgsql' ? 'for update of e' : true;
         $employee = DB::table('employees as e')->leftJoin('shifts as s', 's.id', '=', 'e.shift_id')
             ->where('e.id', $employeeId)->lock($lock)
-            ->select('e.id', 'e.joined_on', 's.starts_at as shift_starts_at', 's.grace_minutes')->first();
+            ->select('e.id', 'e.code', 'e.name', 'e.joined_on', 's.starts_at as shift_starts_at', 's.grace_minutes')->first();
 
         abort_unless($employee, 404);
 
@@ -173,8 +174,9 @@ class AttendanceController extends Controller
                     ->addMinutes((int) $employee->grace_minutes)->format('H:i');
                 $data['status'] = $data['checked_in'] > $lateAfter ? 'Late' : 'Present';
             }
-            DB::table('attendance')->upsert([[
-                'employee_id' => $data['employee_id'], 'work_date' => $data['work_date'],
+            $key = ['employee_id' => $data['employee_id'], 'work_date' => $data['work_date']];
+            $previous = DB::table('attendance')->where($key)->first();
+            $values = [
                 'status' => $data['status'], 'note' => $data['note'] ?? null,
                 'checked_in' => $worked ? $data['checked_in'] : null,
                 'break_started' => $worked ? ($data['break_started'] ?? null) : null,
@@ -182,8 +184,9 @@ class AttendanceController extends Controller
                 'permission_started' => $worked ? ($data['permission_started'] ?? null) : null,
                 'permission_ended' => $worked ? ($data['permission_ended'] ?? null) : null,
                 'checked_out' => $worked ? ($data['checked_out'] ?? null) : null,
-            ]], ['employee_id', 'work_date'], ['status', 'note', 'checked_in', 'break_started', 'break_ended',
-                'permission_started', 'permission_ended', 'checked_out']);
+            ];
+            DB::table('attendance')->upsert([$key + $values], ['employee_id', 'work_date'], array_keys($values));
+            $this->recordAttendanceActivity($previous ? 'Attendance edited' : 'Attendance recorded', $employee, $data['work_date'], $previous, $values);
         });
 
         return back()->with('success', 'Attendance saved.');
@@ -208,16 +211,26 @@ class AttendanceController extends Controller
             $record = DB::table('attendance')->where('employee_id', $employee->id)->where('work_date', $today)->lockForUpdate()->first();
             $time = CarbonImmutable::now(self::TIMEZONE)->format('H:i:s');
             $fail = fn (string $text) => throw \Illuminate\Validation\ValidationException::withMessages(['action' => $text]);
-            $update = fn (array $values) => DB::table('attendance')->where('employee_id', $employee->id)->where('work_date', $today)->update($values);
+            $action = match ($data['action']) {
+                'punch_in' => 'Punched in', 'punch_out' => 'Punched out', 'break_start' => 'Break started',
+                'break_end' => 'Break ended', 'permission_start' => 'Permission started',
+                'permission_end' => 'Permission ended', 'leave' => 'Marked on leave',
+            };
+            $update = function (array $values) use ($action, $employee, $today, $record) {
+                DB::table('attendance')->where('employee_id', $employee->id)->where('work_date', $today)->update($values);
+                $this->recordAttendanceActivity($action, $employee, $today, $record, $values);
+            };
 
             if ($data['action'] === 'leave') {
                 $status = 'On leave';
-                DB::table('attendance')->upsert([[
-                    'employee_id' => $employee->id, 'work_date' => $today, 'status' => $status,
+                $values = [
+                    'status' => $status,
                     'checked_in' => null, 'break_started' => null, 'break_ended' => null,
                     'permission_started' => null, 'permission_ended' => null, 'checked_out' => null,
-                ]], ['employee_id', 'work_date'], ['status', 'checked_in', 'break_started', 'break_ended',
-                    'permission_started', 'permission_ended', 'checked_out']);
+                ];
+                DB::table('attendance')->upsert([['employee_id' => $employee->id, 'work_date' => $today] + $values],
+                    ['employee_id', 'work_date'], array_keys($values));
+                $this->recordAttendanceActivity($action, $employee, $today, $record, $values);
                 return $status.' marked.';
             }
 
@@ -233,6 +246,7 @@ class AttendanceController extends Controller
                 }
                 DB::table('attendance')->insert(['employee_id' => $employee->id, 'work_date' => $today,
                     'status' => $status, 'checked_in' => $time]);
+                $this->recordAttendanceActivity($action, $employee, $today, null, ['status' => $status, 'checked_in' => $time]);
                 return 'Punch-in recorded'.($status === 'Late' ? ' as late.' : '.');
             }
 
@@ -259,6 +273,14 @@ class AttendanceController extends Controller
         });
 
         return back()->with('success', $message);
+    }
+
+    private function recordAttendanceActivity(string $action, object $employee, string $date, ?object $previous, array $values): void
+    {
+        $before = ActivityLog::attendanceSnapshot($previous);
+        ActivityLog::record($action, ActivityLog::employeeLabel($employee), [
+            'work_date' => $date, 'before' => $before, 'after' => $values + $before,
+        ]);
     }
 
     public function export(Request $request)

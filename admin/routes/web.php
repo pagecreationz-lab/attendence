@@ -48,6 +48,7 @@ Route::middleware('auth')->controller(ManagementController::class)->group(functi
     Route::put('/shifts/{shift}', 'updateShift')->whereNumber('shift');
     Route::delete('/shifts/{shift}', 'deleteShift')->whereNumber('shift');
     Route::get('/users', 'users')->name('users');
+    Route::get('/logs', 'logs')->name('logs');
     Route::post('/users', 'addManager');
     Route::put('/users/{user}', 'updateManager')->whereNumber('user');
     Route::put('/users/{user}/password', 'updateManagerPassword')->whereNumber('user');

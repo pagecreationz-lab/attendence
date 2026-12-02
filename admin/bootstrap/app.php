@@ -17,5 +17,5 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash(['verification_id_last_four', 'verification_id_number']);
     })->create();

@@ -29,3 +29,22 @@ document.querySelectorAll('.attendance-form').forEach((form) => {
     status.addEventListener('change', updateTimeFields);
     updateTimeFields();
 });
+
+document.querySelectorAll('[data-verification-fields]').forEach((fields) => {
+    const type = fields.querySelector('[name="verification_id_type"]');
+    const number = fields.querySelector('[name="verification_id_number"]');
+    const label = fields.querySelector('[data-verification-label]');
+
+    function updateVerificationInput() {
+        const masked = type.value === 'aadhaar';
+        label.textContent = masked ? 'Last 4 Aadhaar digits' : 'Verification number';
+        number.inputMode = masked ? 'numeric' : 'text';
+        number.maxLength = masked ? 4 : 32;
+    }
+
+    type.addEventListener('change', () => {
+        number.value = '';
+        updateVerificationInput();
+    });
+    updateVerificationInput();
+});
